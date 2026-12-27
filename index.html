@@ -2,6 +2,7 @@
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0c0f1a"><title>میز معاملاتی</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0c0f1a;color:#e8eaf2;font-family:system-ui,sans-serif;padding:14px;max-width:760px;margin-inline:auto}
 h1{font-size:24px;margin:4px 0}h2{font-size:15px;margin:22px 0 10px}.mut{color:#8b91a8;font-size:12px}
@@ -18,7 +19,12 @@ svg{width:100%;display:block;direction:ltr}.legend{display:flex;flex-wrap:wrap;g
 a{color:#8b8fff}
 </style></head><body>
 <h1>نمای بازار</h1><div class="mut" id="status">در حال دریافت قیمت‌ها…</div>
+<button id="install" hidden style="width:100%;margin-top:10px;background:#7c83ff;color:#fff;border:0;border-radius:10px;padding:12px;font:inherit">نصب برنامه</button>
 <h2>کوین‌ها</h2><div class="grid" id="cards"></div>
+<h2>افزودن ارز</h2>
+<div class="card"><form id="add" style="display:flex;gap:6px"><input id="q" dir="ltr" autocomplete="off" placeholder="DOGE  یا  آدرس قرارداد" style="flex:1;min-width:0;background:#0c0f1a;color:#fff;border:1px solid #232842;border-radius:8px;padding:10px;font:inherit"><button style="background:#7c83ff;color:#fff;border:0;border-radius:8px;padding:0 14px;font:inherit">افزودن</button></form><div class="mut" id="msg" style="margin-top:6px"></div></div>
+<div id="dexbox" hidden><h2>توکن‌های قرارداد (DEX)</h2><div class="grid" id="dex"></div><p class="mut">هشدار: توکن ناشناس می‌تواند کلاهبرداری باشد یا قابل فروش نباشد. منبع: DEX Screener</p></div>
+<div id="mine" class="legend" style="margin-top:8px"></div>
 <h2>قدرت بازار <span id="who" class="num"></span></h2>
 <div class="card"><svg viewBox="0 0 220 130" style="max-width:300px;margin:auto" id="gauge"></svg><div id="ind" style="text-align:center;font-size:13px;line-height:2"></div></div>
 <h2>مقایسه تغییرات</h2><div class="tabs" id="tabs"></div>
@@ -28,7 +34,12 @@ a{color:#8b8fff}
 <div class="card"><a href="https://github.com/Ebi429/trading-desk/blob/main/reports/dashboard.md">موجودی و معاملات کاغذی</a><div class="mut">در مخزن خصوصی شما</div></div>
 <p class="mut">فقط نمایش اطلاعات؛ سیگنال یا توصیه خرید و فروش نیست. منبع: Coinbase Exchange</p>
 <script>
-const COINS=["BTC","ETH","SOL","LTC","LINK","ADA"],COL=["#f7a43c","#8b8fff","#22c08b","#c9c9d6","#3fa9f5","#f0436b"];
+const BASE=["BTC","ETH","SOL","LTC","LINK","ADA"],COL=["#f7a43c","#8b8fff","#22c08b","#c9c9d6","#3fa9f5","#f0436b","#e879f9","#facc15","#2dd4bf","#fb7185","#a3e635","#fdba74"];
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let extra=read("coins").filter(c=>/^[A-Z0-9]{2,10}$/.test(c)),tokens=read("tokens").filter(a=>/^[A-Za-z0-9]{26,80}$/.test(a));
+let COINS=[...BASE,...extra];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const R={"1D":[900,1],"1W":[3600,7],"1M":[21600,30],"3M":[86400,90],"1Y":[86400,299]};
 let range="1D",sel="BTC",daily={},seq=0;
 const $=id=>document.getElementById(id);
@@ -40,11 +51,13 @@ async function candles(c,g,days){
   const d=await r.json();if(!d.length)throw new Error("empty");
   return d.sort((a,b)=>a[0]-b[0]).map(x=>({t:x[0],l:x[1],h:x[2],c:x[4]}));
 }
-async function all(g,days){const out={};for(const c of COINS){out[c]=await candles(c,g,days);await wait(120)}return out}
+async function all(g,days){const out={};for(const c of [...COINS]){
+  try{out[c]=await candles(c,g,days)}catch(e){if(BASE.includes(c))throw e}
+  await wait(120)}return out}
 const pct=v=>(v>=0?"+":"")+v.toFixed(2)+"%";
 const money=v=>"$"+v.toLocaleString("en-US",{maximumFractionDigits:v<10?4:2});
 function cards(day){
-  $("cards").innerHTML=COINS.map(c=>{const s=day[c],a=s[0].c,b=s[s.length-1].c,d=(b/a-1)*100;
+  $("cards").innerHTML=COINS.filter(c=>day[c]).map(c=>{const s=day[c],a=s[0].c,b=s[s.length-1].c,d=(b/a-1)*100;
     return `<button class="card ${c==sel?"on":""}" data-c="${c}"><div class="sym">${c}</div><div class="px">${money(b)}</div><div class="num ${d>=0?"up":"dn"}">${pct(d)}</div></button>`}).join("");
   document.querySelectorAll("[data-c]").forEach(e=>e.onclick=()=>{sel=e.dataset.c;cards(day);gauge()});
 }
@@ -71,18 +84,19 @@ function gauge(){
   $("ind").innerHTML=`RSI روزانه: <b>${x.rsi.toFixed(0)}</b> ${x.rsi<30?"(اشباع فروش)":x.rsi>70?"(اشباع خرید)":""}<br>ADX: <b>${x.adx.toFixed(0)}</b> ${x.adx<20?"(بدون روند قوی)":"(روند دارد)"}<br>Stochastic: <b>${x.st.toFixed(0)}</b>`;
 }
 function chart(data){
-  const lines=COINS.map(c=>data[c].map(x=>[x.t,(x.c/data[c][0].c-1)*100]));
+  const names=COINS.filter(c=>data[c]);
+  const lines=names.map(c=>data[c].map(x=>[x.t,(x.c/data[c][0].c-1)*100]));
   const ys=lines.flat().map(p=>p[1]),ts=lines.flat().map(p=>p[0]);
   const y0=Math.min(...ys,0),y1=Math.max(...ys,0),t0=Math.min(...ts),t1=Math.max(...ts);
   const X=t=>8+(t-t0)/(t1-t0||1)*620,Y=v=>12+(y1-v)/(y1-y0||1)*312;
   let h="";
   for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;h+=`<line x1="8" x2="628" y1="${Y(v)}" y2="${Y(v)}" stroke="#232842"/><text x="636" y="${Y(v)+4}" fill="#8b91a8" font-size="15">${v.toFixed(1)}%</text>`}
   h+=`<line x1="8" x2="628" y1="${Y(0)}" y2="${Y(0)}" stroke="#8b91a8" stroke-dasharray="4"/>`;
-  lines.forEach((l,i)=>h+=`<polyline fill="none" stroke="${COL[i]}" stroke-width="2" points="${l.map(p=>X(p[0])+","+Y(p[1])).join(" ")}"/>`);
+  lines.forEach((l,i)=>h+=`<polyline fill="none" stroke="${COL[i%COL.length]}" stroke-width="2" points="${l.map(p=>X(p[0])+","+Y(p[1])).join(" ")}"/>`);
   const f=t=>new Date(t*1000).toLocaleString("en-GB",range=="1D"?{hour:"2-digit",minute:"2-digit"}:{day:"numeric",month:"short"});
   h+=`<text x="8" y="352" fill="#8b91a8" font-size="15">${f(t0)}</text><text x="628" y="352" fill="#8b91a8" font-size="15" text-anchor="end">${f(t1)}</text>`;
   $("chart").innerHTML=h;
-  $("legend").innerHTML=COINS.map((c,i)=>`<span style="color:${COL[i]}">${c} ${pct(lines[i][lines[i].length-1][1])}</span>`).join("");
+  $("legend").innerHTML=names.map((c,i)=>`<span style="color:${COL[i%COL.length]}">${c} ${pct(lines[i][lines[i].length-1][1])}</span>`).join("");
 }
 async function load(){
   const id=++seq;
@@ -93,7 +107,49 @@ async function load(){
     $("status").textContent="به‌روزرسانی: "+new Date().toLocaleTimeString("fa-IR");
   }catch(e){if(id==seq)$("status").textContent="قیمت‌ها دریافت نشد ("+e.message+"). اینترنت یا VPN را بررسی کنید؛ اعداد قبلی قدیمی‌اند."}
 }
+function mine(){
+  $("mine").innerHTML=extra.map(c=>`<button data-rm="${c}" style="background:#141828;color:#8b91a8;border:1px solid #232842;border-radius:20px;padding:5px 10px">${c} ✕</button>`).join("");
+  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{extra=extra.filter(c=>c!=b.dataset.rm);write("coins",extra);COINS=[...BASE,...extra];if(!COINS.includes(sel)){sel="BTC";gauge()}mine();load()});
+}
+async function bestPair(a){
+  const r=await fetch("https://api.dexscreener.com/latest/dex/tokens/"+a);if(!r.ok)throw new Error(r.status);
+  const same=x=>a.startsWith("0x")?x.toLowerCase()==a.toLowerCase():x==a;
+  return ((await r.json()).pairs||[]).filter(p=>same(p.baseToken.address)&&p.priceUsd).sort((x,y)=>(y.liquidity?.usd||0)-(x.liquidity?.usd||0))[0];
+}
+async function dex(){
+  $("dexbox").hidden=!tokens.length;
+  const html=[];
+  for(const a of [...tokens]){
+    let body=`<div class="mut">دریافت نشد</div><div class="mut num">${a.slice(0,8)}…</div>`;
+    try{const p=await bestPair(a);if(p){const d=Number(p.priceChange?.h24||0),liq=Math.round(p.liquidity?.usd||0);
+      body=`<div class="sym">${esc(p.baseToken.symbol)}</div><div class="px">$${esc(p.priceUsd)}</div><div class="num ${d>=0?"up":"dn"}">${pct(d)}</div><div class="mut">${esc(p.chainId)} · نقدینگی <span class="num">$${liq.toLocaleString("en-US")}</span></div>`+
+        (String(p.url).startsWith("https://dexscreener.com/")?`<a class="mut" href="${esc(p.url)}">نمودار</a>`:"")}}catch(e){}
+    html.push(`<div class="card">${body}<br><button data-del="${a}" style="background:none;border:0;color:#8b91a8;padding:6px 0">✕ حذف</button></div>`);
+  }
+  $("dex").innerHTML=html.join("");
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{tokens=tokens.filter(a=>a!=b.dataset.del);write("tokens",tokens);dex()});
+}
+$("add").onsubmit=async e=>{
+  e.preventDefault();const v=$("q").value.trim(),m=$("msg");if(!v)return;m.textContent="در حال بررسی…";
+  try{
+    if(/^[A-Za-z0-9]{26,80}$/.test(v)){
+      if(tokens.includes(v)){m.textContent="قبلاً اضافه شده";return}
+      if(!await bestPair(v)){m.textContent="برای این آدرس بازاری پیدا نشد";return}
+      tokens.push(v);write("tokens",tokens);await dex();
+    }else{
+      const c=v.toUpperCase();
+      if(!/^[A-Z0-9]{2,10}$/.test(c)){m.textContent="نماد یا آدرس درست نیست";return}
+      if(COINS.includes(c)){m.textContent="قبلاً اضافه شده";return}
+      await candles(c,86400,5);extra.push(c);write("coins",extra);COINS=[...BASE,...extra];mine();load();
+    }
+    m.textContent="اضافه شد ✓";$("q").value="";
+  }catch(err){m.textContent="پیدا نشد. شاید در Coinbase نیست؛ آدرس قرارداد را امتحان کنید."}
+};
+mine();dex();setInterval(dex,60000);
 $("tabs").innerHTML=Object.keys(R).map(k=>`<button class="${k==range?"on":""}">${k}</button>`).join("");
 [...$("tabs").children].forEach(b=>b.onclick=()=>{range=b.textContent;[...$("tabs").children].forEach(x=>x.classList.toggle("on",x==b));$("chart").innerHTML="";$("legend").innerHTML="";load()});
 load();setInterval(load,60000);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+let ask;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;$("install").hidden=false});
+$("install").onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null;$("install").hidden=true}};
 </script></body></html>
