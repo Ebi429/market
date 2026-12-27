@@ -27,12 +27,20 @@ a{color:#8b8fff}
 <div id="mine" class="legend" style="margin-top:8px"></div>
 <h2>قدرت بازار <span id="who" class="num"></span></h2>
 <div class="card"><svg viewBox="0 0 220 130" style="max-width:300px;margin:auto" id="gauge"></svg><div id="ind" style="text-align:center;font-size:13px;line-height:2"></div></div>
+<h2>تحلیل <span id="awho" class="num"></span></h2><div class="mut" style="margin-bottom:6px">برای عوض کردن ارز، روی کارت آن بزنید.</div>
+<div class="tabs" id="atabs"></div>
+<div class="card" style="margin-top:8px;padding:6px"><svg viewBox="0 0 690 300" id="kline"></svg></div>
+<div class="mut">ابر: کومو · آبی: تنکان · نارنجی: کیجون · سبز و بنفش: خط روند · خط‌چین: حمایت و مقاومت</div>
+<div class="card" id="report" style="margin-top:8px;line-height:1.9"></div>
+<button id="scanbtn" style="width:100%;margin-top:8px;background:#141828;color:#e8eaf2;border:1px solid #7c83ff;border-radius:10px;padding:12px;font:inherit">گزارش همه ارزها</button>
+<div id="scan" style="margin-top:8px"></div>
+<p class="mut">این‌ها توصیف وضعیت قیمت است، نه سیگنال خرید و فروش. دقت پیش‌بینی آن‌ها آزمایش نشده است.</p>
 <h2>مقایسه تغییرات</h2><div class="tabs" id="tabs"></div>
 <div class="card" style="margin-top:8px;padding:6px"><svg viewBox="0 0 700 360" id="chart"></svg></div>
 <div class="legend" id="legend"></div>
 <h2>دفتر کاغذی من</h2>
 <div class="card"><a href="https://github.com/Ebi429/trading-desk/blob/main/reports/dashboard.md">موجودی و معاملات کاغذی</a><div class="mut">در مخزن خصوصی شما</div></div>
-<p class="mut">نسخه ۳ · نمودار توکن‌ها: GeckoTerminal</p>
+<p class="mut">نسخه ۴ · نمودار توکن‌ها: GeckoTerminal</p>
 <p class="mut">فقط نمایش اطلاعات؛ سیگنال یا توصیه خرید و فروش نیست. منبع: Coinbase Exchange</p>
 <script>
 const BASE=["BTC","ETH","SOL","LTC","LINK","ADA"],COL=["#f7a43c","#8b8fff","#22c08b","#c9c9d6","#3fa9f5","#f0436b","#e879f9","#facc15","#2dd4bf","#fb7185","#a3e635","#fdba74"];
@@ -74,7 +82,7 @@ const money=v=>"$"+v.toLocaleString("en-US",v<1?{maximumSignificantDigits:4}:{ma
 function cards(day){
   $("cards").innerHTML=COINS.filter(c=>day[c]).map(c=>{const s=day[c],a=s[0].c,b=s[s.length-1].c,d=(b/a-1)*100;
     return `<button class="card ${c==sel?"on":""}" data-c="${c}"><div class="sym">${c}</div><div class="px">${money(b)}</div><div class="num ${d>=0?"up":"dn"}">${pct(d)}</div></button>`}).join("");
-  document.querySelectorAll("[data-c]").forEach(e=>e.onclick=()=>{sel=e.dataset.c;cards(day);gauge()});
+  document.querySelectorAll("[data-c]").forEach(e=>e.onclick=()=>{sel=e.dataset.c;cards(day);gauge();analysis()});
 }
 function indicators(s){ // RSI(14), ADX(14) به روش Wilder، Stochastic(14)
   const n=14;let g=0,l=0,tr=0,p=0,m=0,adx=0,k=0;
@@ -166,7 +174,86 @@ $("add").onsubmit=async e=>{
     m.textContent="اضافه شد ✓";$("q").value="";
   }catch(err){m.textContent="پیدا نشد. شاید در Coinbase نیست؛ آدرس قرارداد را امتحان کنید."}
 };
-mine();dex();setInterval(dex,60000);
+// ---- تحلیل تکنیکال (فقط کندل‌های بسته‌شده) ----
+let atf="1d",aseq=0;
+const TF={"1d":[86400,299,"روزانه"],"1h":[3600,12,"۱ ساعته"]};
+const closed=async(c,tf)=>{const[g,days]=TF[tf];return (await candles(c,g,days)).filter(x=>x.t+g<=Date.now()/1000)};
+const mid=(s,i,n)=>{if(i<n-1)return null;let h=-Infinity,l=Infinity;for(let j=i-n+1;j<=i;j++){h=Math.max(h,s[j].h);l=Math.min(l,s[j].l)}return(h+l)/2};
+const ema=(v,n)=>{const k=2/(n+1),o=[v[0]];for(let i=1;i<v.length;i++)o.push(o[i-1]+(v[i]-o[i-1])*k);return o};
+function analyse(s){
+  const n=s.length,i=n-1,close=s.map(x=>x.c),price=close[i];
+  const ten=s.map((_,j)=>mid(s,j,9)),kij=s.map((_,j)=>mid(s,j,26));
+  const A=ten.map((v,j)=>v!=null&&kij[j]!=null?(v+kij[j])/2:null),B=s.map((_,j)=>mid(s,j,52));
+  const e20=ema(close,20),e50=ema(close,50),e12=ema(close,12),e26=ema(close,26),macd=e12.map((v,j)=>v-e26[j]),sig=ema(macd,9);
+  const piv=(key,dir)=>{const o=[];for(let j=3;j<n-3;j++){let ok=true;for(let d=1;d<=3;d++)if(dir*(s[j][key]-s[j-d][key])<=0||dir*(s[j][key]-s[j+d][key])<0)ok=false;if(ok)o.push({i:j,v:s[j][key]})}return o};
+  const lows=piv("l",-1),highs=piv("h",1);
+  const line=p=>{if(p.length<2)return null;const[a,b]=p.slice(-2),m=(b.v-a.v)/(b.i-a.i);return{a,b,m,now:b.v+m*(i-b.i)}};
+  const below=lows.map(x=>x.v).filter(v=>v<price),above=highs.map(x=>x.v).filter(v=>v>price);
+  return{s,price,ten,kij,A,B,e20,e50,macd,sig,low:line(lows),high:line(highs),
+    support:below.length?Math.max(...below):null,resist:above.length?Math.min(...above):null,
+    cloudA:n>=78?A[i-26]:null,cloudB:n>=78?B[i-26]:null};
+}
+function verdicts(r){ // [متن، +1 صعودی / -1 نزولی / 0 خنثی]
+  const i=r.s.length-1,out=[];
+  if(r.cloudA!=null){const top=Math.max(r.cloudA,r.cloudB),bot=Math.min(r.cloudA,r.cloudB);
+    out.push(r.price>top?["قیمت بالای ابر کومو",1]:r.price<bot?["قیمت زیر ابر کومو",-1]:["قیمت داخل ابر کومو (بلاتکلیف)",0]);
+    const d=r.ten[i]-r.kij[i];out.push(d>0?["تنکان بالای کیجون",1]:d<0?["تنکان زیر کیجون",-1]:["تنکان و کیجون برابر",0]);
+    out.push(r.price>r.s[i-26].c?["چیکو: بالاتر از ۲۶ کندل قبل",1]:["چیکو: پایین‌تر از ۲۶ کندل قبل",-1]);
+  }else out.push(["داده برای ابر کومو کافی نیست",0]);
+  if(r.s.length>=50)out.push(r.e20[i]>r.e50[i]?["میانگین ۲۰ بالای ۵۰",1]:["میانگین ۲۰ زیر ۵۰",-1]);
+  if(r.s.length>=35)out.push(r.macd[i]>r.sig[i]?["MACD بالای خط سیگنال",1]:["MACD زیر خط سیگنال",-1]);
+  if(r.low)out.push(r.price<r.low.now?["قیمت خط روند کف‌ها را رو به پایین شکسته",-1]:r.low.m>0?["کف‌ها بالاتر می‌روند (خط روند صعودی)",1]:["کف‌ها پایین‌تر می‌روند",-1]);
+  if(r.high)out.push(r.price>r.high.now?["قیمت خط روند سقف‌ها را رو به بالا شکسته",1]:r.high.m<0?["سقف‌ها پایین‌تر می‌روند (خط روند نزولی)",-1]:["سقف‌ها بالاتر می‌روند",1]);
+  return out;
+}
+const score=v=>({up:v.filter(x=>x[1]>0).length,down:v.filter(x=>x[1]<0).length});
+function draw(r){
+  const n=r.s.length,from=Math.max(0,n-90),len=n-from+26;
+  const C=r.s.slice(from);let lo=Math.min(...C.map(x=>x.l)),hi=Math.max(...C.map(x=>x.h));
+  for(let j=Math.max(0,from-26);j<n;j++)for(const v of[r.A[j],r.B[j]])if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  const X=j=>4+(j-from)/(len-1)*600,Y=v=>8+(hi-v)/(hi-lo||1)*284,w=600/len;
+  let h="";
+  for(let j=Math.max(from,26);j<n+25;j++){const a=r.A[j-26],b=r.B[j-26],c=r.A[j-25],d=r.B[j-25];if([a,b,c,d].some(v=>v==null))continue;
+    h+=`<polygon points="${X(j)},${Y(a)} ${X(j+1)},${Y(c)} ${X(j+1)},${Y(d)} ${X(j)},${Y(b)}" fill="${a>=b?"#22c08b":"#f0436b"}" opacity=".22"/>`}
+  C.forEach((x,k)=>{const j=from+k,open=j?r.s[j-1].c:x.c,col=x.c>=open?"#22c08b":"#f0436b";
+    h+=`<line x1="${X(j)}" x2="${X(j)}" y1="${Y(x.h)}" y2="${Y(x.l)}" stroke="${col}"/><rect x="${X(j)-w*.35}" y="${Y(Math.max(open,x.c))}" width="${w*.7}" height="${Math.max(1,Math.abs(Y(open)-Y(x.c)))}" fill="${col}"/>`});
+  const poly=(arr,col)=>`<polyline fill="none" stroke="${col}" stroke-width="1.5" points="${arr.map((v,j)=>j>=from&&v!=null?X(j)+","+Y(v):"").join(" ")}"/>`;
+  h+=poly(r.ten,"#3fa9f5")+poly(r.kij,"#f7a43c");
+  h=`<defs><clipPath id="cl"><rect x="0" y="0" width="606" height="300"/></clipPath></defs><g clip-path="url(#cl)">${h}`;
+  for(const[l,col]of[[r.low,"#a3e635"],[r.high,"#e879f9"]])if(l){const s=Math.max(from,l.a.i);h+=`<line x1="${X(s)}" y1="${Y(l.a.v+l.m*(s-l.a.i))}" x2="${X(n+5)}" y2="${Y(l.a.v+l.m*(n+5-l.a.i))}" stroke="${col}" stroke-width="2"/>`}
+  for(const v of[r.support,r.resist])if(v!=null)h+=`<line x1="4" x2="604" y1="${Y(v)}" y2="${Y(v)}" stroke="#8b91a8" stroke-dasharray="5"/>`;
+  h+="</g>";
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;h+=`<text x="610" y="${Y(v)+4}" fill="#8b91a8" font-size="13">${money(v).slice(1)}</text>`}
+  $("kline").innerHTML=h;
+}
+async function analysis(){
+  const id=++aseq,c=sel,tf=atf;$("awho").textContent=c;
+  try{
+    const s=await closed(c,tf);if(id!=aseq)return;
+    if(s.length<30){$("kline").innerHTML="";$("report").textContent="داده کافی نیست (کمتر از ۳۰ کندل).";return}
+    const r=analyse(s),v=verdicts(r),k=score(v);draw(r);
+    const m=x=>x==null?"پیدا نشد":`<span class="num">${money(x)}</span>`;
+    $("report").innerHTML=`<b>${TF[tf][2]} · ${k.up} نشانه صعودی، ${k.down} نزولی</b><ul style="padding-inline-start:18px;margin:8px 0">`+
+      v.map(x=>`<li class="${x[1]>0?"up":x[1]<0?"dn":""}">${x[0]}</li>`).join("")+
+      `</ul>حمایت نزدیک: ${m(r.support)}<br>مقاومت نزدیک: ${m(r.resist)}<div class="mut">آخرین کندل بسته: <span class="num">${money(r.price)}</span></div>`;
+  }catch(e){if(id==aseq){$("kline").innerHTML="";$("report").textContent="داده تحلیل دریافت نشد. کمی بعد دوباره امتحان کنید."}}
+}
+async function scan(){
+  const box=$("scan"),btn=$("scanbtn"),tf=atf,rows=[];btn.disabled=true;box.textContent="در حال بررسی…";
+  for(const c of [...COINS]){
+    try{const s=await closed(c,tf);if(s.length<30){rows.push(`<tr><td>${c}</td><td colspan="3">داده کم</td></tr>`);continue}
+      const r=analyse(s),v=verdicts(r),k=score(v);
+      const cloud=r.cloudA==null?"-":r.price>Math.max(r.cloudA,r.cloudB)?"بالا":r.price<Math.min(r.cloudA,r.cloudB)?"زیر":"داخل";
+      rows.push(`<tr><td dir="ltr">${c}</td><td>${cloud}</td><td class="up">${k.up}</td><td class="dn">${k.down}</td></tr>`)
+    }catch(e){rows.push(`<tr><td>${c}</td><td colspan="3">دریافت نشد</td></tr>`)}
+    await wait(150);
+  }
+  box.innerHTML=`<div class="mut">${TF[tf][2]}</div><table style="width:100%;text-align:center;line-height:2"><tr class="mut"><th>ارز</th><th>ابر</th><th>صعودی</th><th>نزولی</th></tr>${rows.join("")}</table>`;btn.disabled=false;
+}
+$("atabs").innerHTML=Object.keys(TF).map(k=>`<button data-tf="${k}" class="${k==atf?"on":""}">${TF[k][2]}</button>`).join("");
+[...$("atabs").children].forEach(b=>b.onclick=()=>{atf=b.dataset.tf;[...$("atabs").children].forEach(x=>x.classList.toggle("on",x==b));$("scan").textContent="";analysis()});
+$("scanbtn").onclick=scan;
+mine();dex();analysis();setInterval(analysis,300000);setInterval(dex,60000);
 $("tabs").innerHTML=Object.keys(R).map(k=>`<button class="${k==range?"on":""}">${k}</button>`).join("");
 [...$("tabs").children].forEach(b=>b.onclick=()=>{range=b.textContent;[...$("tabs").children].forEach(x=>x.classList.toggle("on",x==b));$("chart").innerHTML="";$("legend").innerHTML="";load()});
 load();setInterval(load,60000);
