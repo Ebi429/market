@@ -18,6 +18,7 @@ button.card{color:inherit;font:inherit;text-align:right;cursor:pointer}.card.on{
 svg{width:100%;display:block;direction:ltr}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;justify-content:center;direction:ltr}
 a{color:#8b8fff}
 </style></head><body>
+<div id="banner" hidden style="position:sticky;top:8px;z-index:9;background:#7c83ff;color:#fff;padding:12px;border-radius:10px"></div>
 <h1>نمای بازار</h1><div class="mut" id="status">در حال دریافت قیمت‌ها…</div>
 <button id="install" style="width:100%;margin-top:10px;background:#7c83ff;color:#fff;border:0;border-radius:10px;padding:12px;font:inherit">نصب برنامه</button>
 <h2>کوین‌ها</h2><div class="grid" id="cards"></div>
@@ -29,18 +30,26 @@ a{color:#8b8fff}
 <div class="card"><svg viewBox="0 0 220 130" style="max-width:300px;margin:auto" id="gauge"></svg><div id="ind" style="text-align:center;font-size:13px;line-height:2"></div></div>
 <h2>تحلیل <span id="awho" class="num"></span></h2><div class="mut" style="margin-bottom:6px">برای عوض کردن ارز، روی کارت آن بزنید.</div>
 <div class="tabs" id="atabs"></div>
-<div class="card" style="margin-top:8px;padding:6px"><svg viewBox="0 0 690 300" id="kline"></svg></div>
+<div class="mut" style="margin-top:8px">نمایش: <label><input type="checkbox" data-show="cloud" checked> کومو</label> <label><input type="checkbox" data-show="bb"> بولینگر</label> <label><input type="checkbox" data-show="fib"> فیبوناچی</label></div>
+<div class="card" style="margin-top:8px;padding:6px"><svg viewBox="0 0 690 300" id="kline"></svg><svg viewBox="0 0 690 62" id="vol"></svg></div>
 <div class="mut">ابر: کومو · آبی: تنکان · نارنجی: کیجون · سبز و بنفش: خط روند · خط‌چین: حمایت و مقاومت</div>
 <div class="card" id="report" style="margin-top:8px;line-height:1.9"></div>
 <button id="scanbtn" style="width:100%;margin-top:8px;background:#141828;color:#e8eaf2;border:1px solid #7c83ff;border-radius:10px;padding:12px;font:inherit">گزارش همه ارزها</button>
 <div id="scan" style="margin-top:8px"></div>
+<h2>ماشین‌حساب حجم معامله</h2><div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<label class="mut">موجودی ($)<input id="cbal" type="number" step="any" value="500" style="width:100%;background:#0c0f1a;color:#fff;border:1px solid #232842;border-radius:8px;padding:9px;font:inherit;direction:ltr"></label>
+<label class="mut">ریسک (٪)<input id="crisk" type="number" step="any" value="1" style="width:100%;background:#0c0f1a;color:#fff;border:1px solid #232842;border-radius:8px;padding:9px;font:inherit;direction:ltr"></label>
+<label class="mut">قیمت ورود<input id="centry" type="number" step="any" style="width:100%;background:#0c0f1a;color:#fff;border:1px solid #232842;border-radius:8px;padding:9px;font:inherit;direction:ltr"></label>
+<label class="mut">حد ضرر<input id="cstop" type="number" step="any" style="width:100%;background:#0c0f1a;color:#fff;border:1px solid #232842;border-radius:8px;padding:9px;font:inherit;direction:ltr"></label></div>
+<div id="cout" style="margin-top:8px;line-height:1.9"></div><div class="mut">پیشنهاد اولیه حد ضرر: دو برابر ATR زیر قیمت.</div></div>
+<h2>هشدار قیمت</h2><div class="card"><form id="aform" style="display:flex;gap:6px"><input id="aprice" type="number" step="any" placeholder="قیمت برای ارز انتخاب‌شده" style="width:100%;background:#0c0f1a;color:#fff;border:1px solid #232842;border-radius:8px;padding:9px;font:inherit;direction:ltr"><button style="background:#7c83ff;color:#fff;border:0;border-radius:8px;padding:0 14px;font:inherit">ثبت</button></form><div class="mut" id="amsg"></div><div id="alist" style="line-height:2"></div><div class="mut">فقط وقتی برنامه باز است کار می‌کند.</div></div>
 <p class="mut">این‌ها توصیف وضعیت قیمت است، نه سیگنال خرید و فروش. دقت پیش‌بینی آن‌ها آزمایش نشده است.</p>
 <h2>مقایسه تغییرات</h2><div class="tabs" id="tabs"></div>
 <div class="card" style="margin-top:8px;padding:6px"><svg viewBox="0 0 700 360" id="chart"></svg></div>
 <div class="legend" id="legend"></div>
 <h2>دفتر کاغذی من</h2>
 <div class="card"><a href="https://github.com/Ebi429/trading-desk/blob/main/reports/dashboard.md">موجودی و معاملات کاغذی</a><div class="mut">در مخزن خصوصی شما</div></div>
-<p class="mut">نسخه ۴ · نمودار توکن‌ها: GeckoTerminal</p>
+<p class="mut">نسخه ۵ · نمودار توکن‌ها: GeckoTerminal</p>
 <p class="mut">فقط نمایش اطلاعات؛ سیگنال یا توصیه خرید و فروش نیست. منبع: Coinbase Exchange</p>
 <script>
 const BASE=["BTC","ETH","SOL","LTC","LINK","ADA"],COL=["#f7a43c","#8b8fff","#22c08b","#c9c9d6","#3fa9f5","#f0436b","#e879f9","#facc15","#2dd4bf","#fb7185","#a3e635","#fdba74"];
@@ -62,7 +71,7 @@ async function dexCandles(c,g,days){
   if(cache[url]&&Date.now()-cache[url].at<300000)return cache[url].v;
   const r=await fetch(url);if(!r.ok)throw new Error(r.status);
   const from=Date.now()/1000-days*86400;
-  const v=(await r.json()).data.attributes.ohlcv_list.map(x=>({t:x[0],h:x[2],l:x[3],c:x[4]})).filter(x=>x.t>=from&&x.c>0).sort((a,b)=>a.t-b.t);
+  const v=(await r.json()).data.attributes.ohlcv_list.map(x=>({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4],v:x[5]||0})).filter(x=>x.t>=from&&x.c>0).sort((a,b)=>a.t-b.t);
   if(v.length<2)throw new Error("empty");
   cache[url]={at:Date.now(),v};return v;
 }
@@ -72,7 +81,7 @@ async function candles(c,g,days){
   const r=await fetch(`https://api.exchange.coinbase.com/products/${c}-USD/candles?granularity=${g}&start=${iso(end-days*86400)}&end=${iso(end)}`);
   if(!r.ok)throw new Error(r.status);
   const d=await r.json();if(!d.length)throw new Error("empty");
-  return d.sort((a,b)=>a[0]-b[0]).map(x=>({t:x[0],l:x[1],h:x[2],c:x[4]}));
+  return d.sort((a,b)=>a[0]-b[0]).map(x=>({t:x[0],l:x[1],h:x[2],o:x[3],c:x[4],v:x[5]||0}));
 }
 async function all(g,days){const out={};for(const c of [...COINS]){
   try{out[c]=await candles(c,g,days)}catch(e){if(BASE.includes(c))throw e}
@@ -80,6 +89,7 @@ async function all(g,days){const out={};for(const c of [...COINS]){
 const pct=v=>(v>=0?"+":"")+v.toFixed(2)+"%";
 const money=v=>"$"+v.toLocaleString("en-US",v<1?{maximumSignificantDigits:4}:{maximumFractionDigits:v<10?4:2});
 function cards(day){
+  checkAlerts(day);
   $("cards").innerHTML=COINS.filter(c=>day[c]).map(c=>{const s=day[c],a=s[0].c,b=s[s.length-1].c,d=(b/a-1)*100;
     return `<button class="card ${c==sel?"on":""}" data-c="${c}"><div class="sym">${c}</div><div class="px">${money(b)}</div><div class="num ${d>=0?"up":"dn"}">${pct(d)}</div></button>`}).join("");
   document.querySelectorAll("[data-c]").forEach(e=>e.onclick=()=>{sel=e.dataset.c;cards(day);gauge();analysis()});
@@ -213,12 +223,14 @@ function draw(r){
   for(let j=Math.max(0,from-26);j<n;j++)for(const v of[r.A[j],r.B[j]])if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}
   const X=j=>4+(j-from)/(len-1)*600,Y=v=>8+(hi-v)/(hi-lo||1)*284,w=600/len;
   let h="";
-  for(let j=Math.max(from,26);j<n+25;j++){const a=r.A[j-26],b=r.B[j-26],c=r.A[j-25],d=r.B[j-25];if([a,b,c,d].some(v=>v==null))continue;
+  for(let j=Math.max(from,26);j<n+25;j++){const a=r.A[j-26],b=r.B[j-26],c=r.A[j-25],d=r.B[j-25];if(!show.cloud||[a,b,c,d].some(v=>v==null))continue;
     h+=`<polygon points="${X(j)},${Y(a)} ${X(j+1)},${Y(c)} ${X(j+1)},${Y(d)} ${X(j)},${Y(b)}" fill="${a>=b?"#22c08b":"#f0436b"}" opacity=".22"/>`}
-  C.forEach((x,k)=>{const j=from+k,open=j?r.s[j-1].c:x.c,col=x.c>=open?"#22c08b":"#f0436b";
+  C.forEach((x,k)=>{const j=from+k,open=x.o,col=x.c>=open?"#22c08b":"#f0436b";
     h+=`<line x1="${X(j)}" x2="${X(j)}" y1="${Y(x.h)}" y2="${Y(x.l)}" stroke="${col}"/><rect x="${X(j)-w*.35}" y="${Y(Math.max(open,x.c))}" width="${w*.7}" height="${Math.max(1,Math.abs(Y(open)-Y(x.c)))}" fill="${col}"/>`});
   const poly=(arr,col)=>`<polyline fill="none" stroke="${col}" stroke-width="1.5" points="${arr.map((v,j)=>j>=from&&v!=null?X(j)+","+Y(v):"").join(" ")}"/>`;
   h+=poly(r.ten,"#3fa9f5")+poly(r.kij,"#f7a43c");
+  if(show.bb){const band=k=>r.s.map((_,j)=>{if(j<19)return null;const c=r.s.slice(j-19,j+1).map(x=>x.c),m=c.reduce((a,b)=>a+b,0)/20;return m+k*Math.sqrt(c.reduce((a,b)=>a+(b-m)**2,0)/20)});h+=poly(band(2),"#c9c9d6")+poly(band(-2),"#c9c9d6")}
+  if(show.fib)for(const x of r.fib)h+=`<line x1="4" x2="604" y1="${Y(x.v)}" y2="${Y(x.v)}" stroke="#d9b04a" opacity=".7"/><text x="6" y="${Y(x.v)-3}" fill="#d9b04a" font-size="11">${(x.f*100).toFixed(1)}</text>`;
   h=`<defs><clipPath id="cl"><rect x="0" y="0" width="606" height="300"/></clipPath></defs><g clip-path="url(#cl)">${h}`;
   for(const[l,col]of[[r.low,"#a3e635"],[r.high,"#e879f9"]])if(l){const s=Math.max(from,l.a.i);h+=`<line x1="${X(s)}" y1="${Y(l.a.v+l.m*(s-l.a.i))}" x2="${X(n+5)}" y2="${Y(l.a.v+l.m*(n+5-l.a.i))}" stroke="${col}" stroke-width="2"/>`}
   for(const v of[r.support,r.resist])if(v!=null)h+=`<line x1="4" x2="604" y1="${Y(v)}" y2="${Y(v)}" stroke="#8b91a8" stroke-dasharray="5"/>`;
@@ -230,12 +242,12 @@ async function analysis(){
   const id=++aseq,c=sel,tf=atf;$("awho").textContent=c;
   try{
     const s=await closed(c,tf);if(id!=aseq)return;
-    if(s.length<30){$("kline").innerHTML="";$("report").textContent="داده کافی نیست (کمتر از ۳۰ کندل).";return}
-    const r=analyse(s),v=verdicts(r),k=score(v);draw(r);
+    if(s.length<30){$("kline").innerHTML="";$("vol").innerHTML="";$("report").textContent="داده کافی نیست (کمتر از ۳۰ کندل).";return}
+    const r=analyse(s),v=verdicts(r),k=score(v),more=extras(r);draw(r);volume(s);prefill(r,c+"|"+tf);lastR=r;
     const m=x=>x==null?"پیدا نشد":`<span class="num">${money(x)}</span>`;
     $("report").innerHTML=`<b>${TF[tf][2]} · ${k.up} نشانه صعودی، ${k.down} نزولی</b><ul style="padding-inline-start:18px;margin:8px 0">`+
       v.map(x=>`<li class="${x[1]>0?"up":x[1]<0?"dn":""}">${x[0]}</li>`).join("")+
-      `</ul>حمایت نزدیک: ${m(r.support)}<br>مقاومت نزدیک: ${m(r.resist)}<div class="mut">آخرین کندل بسته: <span class="num">${money(r.price)}</span></div>`;
+      `</ul><b>ابزارهای تکمیلی</b> <span class="mut">(در شمارش بالا نیستند)</span><ul style="padding-inline-start:18px;margin:8px 0">`+more.map(x=>`<li class="${x[1]>0?"up":x[1]<0?"dn":""}">${x[0]}</li>`).join("")+`</ul>حمایت نزدیک: ${m(r.support)}<br>مقاومت نزدیک: ${m(r.resist)}<div class="mut">آخرین کندل بسته: <span class="num">${money(r.price)}</span></div>`;
   }catch(e){if(id==aseq){$("kline").innerHTML="";$("report").textContent="داده تحلیل دریافت نشد. کمی بعد دوباره امتحان کنید."}}
 }
 async function scan(){
@@ -253,6 +265,79 @@ async function scan(){
 $("atabs").innerHTML=Object.keys(TF).map(k=>`<button data-tf="${k}" class="${k==atf?"on":""}">${TF[k][2]}</button>`).join("");
 [...$("atabs").children].forEach(b=>b.onclick=()=>{atf=b.dataset.tf;[...$("atabs").children].forEach(x=>x.classList.toggle("on",x==b));$("scan").textContent="";analysis()});
 $("scanbtn").onclick=scan;
+let lastR=null;document.querySelectorAll("[data-show]").forEach(e=>e.onchange=()=>{show[e.dataset.show]=e.checked;if(lastR)draw(lastR)});
+// ---- ابزارهای تکمیلی ----
+function extras(r){
+  const s=r.s,n=s.length,i=n-1,close=s.map(x=>x.c),price=close[i],out=[];
+  const last20=close.slice(-20),avg=last20.reduce((a,b)=>a+b,0)/last20.length;
+  const sd=Math.sqrt(last20.reduce((a,b)=>a+(b-avg)**2,0)/last20.length),up=avg+2*sd,dn=avg-2*sd;
+  out.push(price>up?["بولینگر: بالاتر از باند بالا (کشیده)",0]:price<dn?["بولینگر: پایین‌تر از باند پایین (کشیده)",0]:[`بولینگر: داخل باند (${Math.round(100*(price-dn)/(up-dn||1))}٪ از پایین)`,0]);
+  let atr=0,g=0,l=0,obv=[0];const rsi=[50];
+  for(let j=1;j<n;j++){
+    const T=Math.max(s[j].h-s[j].l,Math.abs(s[j].h-close[j-1]),Math.abs(s[j].l-close[j-1])),d=close[j]-close[j-1],w=j<=14?1/j:1/14;
+    atr+=(T-atr)*w;g+=(Math.max(d,0)-g)*w;l+=(Math.max(-d,0)-l)*w;rsi.push(l?100-100/(1+g/l):100);
+    obv.push(obv[j-1]+Math.sign(d)*s[j].v);
+  }
+  r.atr=atr;
+  out.push([`ATR: نوسان معمول هر کندل ${(100*atr/price).toFixed(1)}٪`,0]);
+  const vavg=s.slice(-21,-1).reduce((a,x)=>a+x.v,0)/Math.min(20,n-1);
+  if(vavg>0){out.push([`حجم آخرین کندل ${(s[i].v/vavg).toFixed(1)} برابر میانگین ۲۰ کندل`,0]);
+    const dp=price-close[Math.max(0,i-20)],dv=obv[i]-obv[Math.max(0,i-20)];
+    out.push(dp>0&&dv>0?["OBV: حجم، رشد قیمت را تأیید می‌کند",1]:dp<0&&dv<0?["OBV: حجم، افت قیمت را تأیید می‌کند",-1]:["OBV: حجم و قیمت هم‌جهت نیستند",0]);
+  }else out.push(["داده حجم در دسترس نیست",0]);
+  const piv=(key,dir)=>{const o=[];for(let j=3;j<n-3;j++){let ok=true;for(let d=1;d<=3;d++)if(dir*(s[j][key]-s[j-d][key])<=0||dir*(s[j][key]-s[j+d][key])<0)ok=false;if(ok)o.push(j)}return o.slice(-2)};
+  const L=piv("l",-1),H=piv("h",1);let div=["واگرایی RSI تازه‌ای دیده نشد",0];
+  const cand=[];
+  if(L.length==2&&i-L[1]<=20&&s[L[1]].l<s[L[0]].l&&rsi[L[1]]>rsi[L[0]])cand.push([L[1],["واگرایی مثبت RSI (کف پایین‌تر، RSI بالاتر)",1]]);
+  if(H.length==2&&i-H[1]<=20&&s[H[1]].h>s[H[0]].h&&rsi[H[1]]<rsi[H[0]])cand.push([H[1],["واگرایی منفی RSI (سقف بالاتر، RSI پایین‌تر)",-1]]);
+  if(cand.length)div=cand.sort((a,b)=>b[0]-a[0])[0][1];out.push(div);
+  const a=s[i-1],b=s[i],body=Math.abs(b.c-b.o),range=b.h-b.l||1,low=Math.min(b.o,b.c)-b.l,high=b.h-Math.max(b.o,b.c);
+  out.push(body<=range*.1?["کندل آخر: دوجی (تردید)",0]:a.c<a.o&&b.c>b.o&&b.c>=a.o&&b.o<=a.c?["کندل آخر: پوشای صعودی",1]:a.c>a.o&&b.c<b.o&&b.c<=a.o&&b.o>=a.c?["کندل آخر: پوشای نزولی",-1]:low>=2*body&&high<=body?["کندل آخر: سایه بلند پایین (شبیه چکش)",0]:high>=2*body&&low<=body?["کندل آخر: سایه بلند بالا",0]:["کندل آخر: الگوی خاصی ندارد",0]);
+  const W=s.slice(-90),hi=Math.max(...W.map(x=>x.h)),lo=Math.min(...W.map(x=>x.l)),rising=W.findIndex(x=>x.h==hi)>W.findIndex(x=>x.l==lo);
+  r.fib=[.236,.382,.5,.618,.786].map(f=>({f,v:rising?hi-(hi-lo)*f:lo+(hi-lo)*f}));
+  const near=r.fib.reduce((p,q)=>Math.abs(q.v-price)<Math.abs(p.v-price)?q:p);
+  out.push([`فیبوناچی: نزدیک‌ترین سطح ${(near.f*100).toFixed(1)}٪ در ${money(near.v)}`,0]);
+  return out;
+}
+const show={cloud:true,bb:false,fib:false};
+function volume(s){
+  const C=s.slice(-90),len=C.length+26,max=Math.max(...C.map(x=>x.v))||1,w=600/len;
+  $("vol").innerHTML=C.map((x,k)=>`<rect x="${4+k/(len-1)*600-w*.35}" y="${60-x.v/max*55}" width="${w*.7}" height="${x.v/max*55}" fill="${x.c>=x.o?"#22c08b":"#f0436b"}" opacity=".7"/>`).join("")+`<text x="610" y="35" fill="#8b91a8" font-size="13">حجم</text>`;
+}
+// ماشین‌حساب حجم معامله (همان فرمول دیوار ریسک، کارمزد ۰٫۱٪ هر طرف)
+let calcKey="";
+function calc(){
+  const [bal,risk,entry,stop]=["cbal","crisk","centry","cstop"].map(k=>Number($(k).value)),o=$("cout");
+  if(!(bal>0&&risk>0&&risk<=100&&entry>0&&stop>0&&stop<entry)){o.textContent="عددها را کامل وارد کنید؛ حد ضرر باید پایین‌تر از قیمت ورود باشد (فقط خرید اسپات).";return}
+  const qty=Math.min(bal*risk/100/(entry-stop+.001*(entry+stop)),bal/(entry*1.001));
+  const loss=qty*(entry-stop+.001*(entry+stop));
+  o.innerHTML=`مبلغ خرید: <b class="num">$${(qty*entry).toFixed(2)}</b><br>مقدار: <span class="num">${qty.toPrecision(5)}</span><br>ضرر در صورت خوردن حد ضرر: <span class="num">$${loss.toFixed(2)}</span>`+(risk>1?'<br><span class="dn">ریسک بیشتر از ۱٪ انتخاب کرده‌اید.</span>':"")+'<div class="mut">در توکن‌های کم‌نقدینگی، ضرر واقعی می‌تواند خیلی بیشتر باشد.</div>';
+}
+["cbal","crisk","centry","cstop"].forEach(k=>$(k).oninput=calc);
+function prefill(r,key){
+  if(key==calcKey)return;calcKey=key;
+  $("centry").value=+r.price.toPrecision(6);$("cstop").value=+Math.max(r.price-2*r.atr,r.price*.5).toPrecision(6);calc();
+}
+// هشدار قیمت (فقط وقتی برنامه باز است)
+let alerts=read("alerts").filter(a=>a&&a.price>0&&typeof a.coin=="string");
+function listAlerts(){
+  $("alist").innerHTML=alerts.map((a,k)=>`<div>${esc(a.coin)} ${a.dir>0?"بالای":"زیر"} <span class="num">${money(a.price)}</span> ${a.hit?"✅ رسید":""} <button data-al="${k}" style="background:none;border:0;color:#8b91a8">✕</button></div>`).join("");
+  document.querySelectorAll("[data-al]").forEach(b=>b.onclick=()=>{alerts.splice(+b.dataset.al,1);write("alerts",alerts);listAlerts()});
+}
+let lastDay={};
+function checkAlerts(day){
+  lastDay=day;let changed=false;
+  for(const a of alerts){const s=day[a.coin];if(a.hit||!s)continue;const p=s[s.length-1].c;
+    if(a.dir>0?p>=a.price:p<=a.price){a.hit=true;changed=true;$("banner").hidden=false;$("banner").textContent=`هشدار: ${a.coin} به ${money(p)} رسید`;if(navigator.vibrate)navigator.vibrate(500)}}
+  if(changed){write("alerts",alerts);listAlerts()}
+}
+$("banner").onclick=()=>$("banner").hidden=true;
+$("aform").onsubmit=e=>{
+  e.preventDefault();const price=Number($("aprice").value),s=lastDay[sel];
+  if(!(price>0)||!s){$("amsg").textContent="قیمت را وارد کنید (و صبر کنید قیمت‌ها بیایند).";return}
+  alerts.push({coin:sel,price,dir:price>s[s.length-1].c?1:-1});write("alerts",alerts);$("aprice").value="";$("amsg").textContent="ثبت شد ✓";listAlerts();
+};
+listAlerts();
 mine();dex();analysis();setInterval(analysis,300000);setInterval(dex,60000);
 $("tabs").innerHTML=Object.keys(R).map(k=>`<button class="${k==range?"on":""}">${k}</button>`).join("");
 [...$("tabs").children].forEach(b=>b.onclick=()=>{range=b.textContent;[...$("tabs").children].forEach(x=>x.classList.toggle("on",x==b));$("chart").innerHTML="";$("legend").innerHTML="";load()});
